@@ -10,3 +10,8 @@ rules:
     messy-rule:
       # `default match := false` + `match if { ... }` is the required EPM policy interface
       level: ignore
+    line-length:
+      # Athena advisory titles are kept exactly as in Chainguard's records
+      ignore:
+        files:
+          - "recipes/athena/*"
