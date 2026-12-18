@@ -3,9 +3,9 @@
 # description: Match packages older than the minimum permitted version, or whose version cannot be compared.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 minimum_versions := {
 	"python:h11": "0.16.0",

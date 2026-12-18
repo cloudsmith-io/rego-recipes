@@ -8,18 +8,24 @@
 These build on the [Rego Style Guide](https://www.openpolicyagent.org/docs/style-guide), which also applies.
 Where a guideline comes from there, the section title is noted in brackets.
 
-Every policy evaluates one package against `input.v0` and produces two results: `match`, a boolean
+Every policy evaluates one package against `input.v1` and produces two results: `match`, a boolean
 saying whether the policy actions apply, and `reason`, a set of messages explaining why.
 
 ## Structure
 
 * Start every policy with a `# METADATA` block immediately above `package cloudsmith`, with a `title` in sentence case and a one-line `description` of what it matches. (Style guide: ["Use metadata annotations"](https://www.openpolicyagent.org/docs/style-guide#use-metadata-annotations), [format](https://www.openpolicyagent.org/docs/policy-language#metadata))
+* Read the package with `import input.v1.package as pkg` and read each field through `pkg`, never `pkg := input.v1.package`. Cloudsmith only builds the parts of the input whose paths appear in the policy, and an assignment, or `pkg` used on its own such as passed to a function, counts as reading all of it, so every part is built for every package.
 * Always declare `default match := false`. If `match` ends up undefined, it falls back to false instead of returning nothing.
 * Don't have `match` dependent on `reason`, e.g. avoid `match if count(reason) > 0`. An undefined message string would stop the policy matching. Work `match` out from the conditions themselves and let `reason` depend on `match`.
 * Write `reason` with `contains` (a partial set). `reason[msg] if { ... }` produces an object keyed by the message rather than a set of messages.
 * Put the value in the rule head: `reason contains sprintf(...) if match`. Only where that pushes the line past 120 characters, assign `msg` in the body instead. (Style guide: ["Prefer unconditional assignment in rule head over rule body"](https://www.openpolicyagent.org/docs/style-guide#prefer-unconditional-assignment-in-rule-head-over-rule-body), "Keep line length `<=` 120 characters")
 * If a policy can match in more than one way, give each condition its own named rule, and let `match` and `reason` both use it rather than repeating the condition. (Style guide: ["Use helper rules and functions"](https://www.openpolicyagent.org/docs/style-guide#use-helper-rules-and-functions))
 * Keep the policy self-documenting. Comment only what a reader could not work out from the code, such as the units of a threshold.
+
+## Input
+
+* `pkg.vulnerabilities.osv.groups` has one entry for each flaw, keyed by its CVE where it has one. Each entry has a `threat_level` (`label`, and a CVSS `score` where there is one), the `fixes` and the `epss` score, already worked out from every record about that flaw. `pkg.vulnerabilities.osv.records` has the OSV records themselves, keyed by ID, for what groups do not carry, such as references.
+* Fields that may still change, such as Hugging Face security scans and model cards, are under `input.preview.package`. A policy can read v1 and preview together, but not v0 and v1.
 
 ## Reason message
 
@@ -28,6 +34,7 @@ saying whether the policy actions apply, and `reason`, a set of messages explain
 * Do not build a message per result inside an iteration, so that the decision log does not grow large. Output a top-level message instead. A fixed number of messages is fine where the policy can match in more than one way.
 * Opt for a shorter type of message if it's likely to be long. For example, where the values are ordered, give the highest one rather than everything above the threshold. Where they are not ordered, list what matched, perhaps summarizing by a category to reduce the length. But don't adversely affect the length or complexity of the policy to achieve this. 
 * Accept reading the whole collection in order to name what matched. Stopping at the first match only saves work on packages that match, and most packages do not.
+* Print numbers with `%v`. Some OPA versions print `%.1f` of a whole number such as `7.0` as `%!f(int64=7)`.
 * Use language around matches and findings, rather than verdicts about actions. A policy only decides what packages match. Actions (e.g. quarantine, tag, move) are set on the match condition separately.
 
 ## Cost
@@ -58,7 +65,7 @@ A rule that matches on a field holding a particular value is fine, since a missi
 | `not foo(pkg.bar)`, builtin or your own | undefined |
 
 * Where the field is optional, use one of the forms that comes out true. Give anything else its own rule and negate the rule, since an undefined rule negates to true. (Style guide: ["Use negation to handle undefined"](https://www.openpolicyagent.org/docs/style-guide#use-negation-to-handle-undefined))
-* Do not write `!= null` guards against a missing field. A missing field already makes the line undefined, so the guard adds nothing.
+* v1 leaves a field out rather than sending null, so do not write `!= null` guards or compare with null. A missing field already makes the line undefined. The exception is a document passed on as Cloudsmith received it, such as `sboms[].document`, `third_party[].content` and the values in `upstream`, which can hold null. Null counts as present, so `not doc.foo` is false when `foo` is null.
 * Use a form that comes out true when collecting the items that violate something. In a partial rule or a comprehension, an undefined form excludes only that item and the rest of the set is still built. That works fine if you're only gathering all the values that exist, but can silently omit an item with an undefined value if you're checking for those that do not match something particular.
 * Use `every` for "all of these", and guard it with `count(...) > 0` on the line above where an empty list should not count as all, since `every` is true over an empty list. Where an undefined list should count as satisfying the check, use a negated helper rule instead. (Style guide: ["Use `every` to express FOR ALL"](https://www.openpolicyagent.org/docs/style-guide#use-every-to-express-for-all))
 

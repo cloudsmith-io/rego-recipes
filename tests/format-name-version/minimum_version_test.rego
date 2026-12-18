@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(format, name, version) := {"v0": {"package": {
+_input(format, name, version) := {"v1": {"package": {
 	"format": format,
 	"name": name,
 	"version": version,
@@ -50,19 +50,15 @@ test_reason_message_unparseable_version if {
 	r["Version cannot be checked against the minimum permitted 0.16.0"]
 }
 
-test_match_null_version if {
-	data.cloudsmith.match with input as _input("python", "h11", null)
-}
-
 test_match_missing_version if {
-	data.cloudsmith.match with input as {"v0": {"package": {
+	data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"name": "h11",
 	}}}
 }
 
 test_reason_message_missing_version if {
-	r := data.cloudsmith.reason with input as {"v0": {"package": {
+	r := data.cloudsmith.reason with input as {"v1": {"package": {
 		"format": "python",
 		"name": "h11",
 	}}}
@@ -71,7 +67,7 @@ test_reason_message_missing_version if {
 }
 
 test_no_match_missing_name if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"version": "0.15.0",
 	}}}

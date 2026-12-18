@@ -3,15 +3,16 @@
 # description: Match Hugging Face models whose card lists a blocked training dataset.
 package cloudsmith
 
-default match := false
+import input.preview.package.huggingface
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 blocked_datasets := {"HuggingFaceTB/smollm-corpus"}
 
 blocked_found contains dataset if {
 	pkg.format == "huggingface"
-	some dataset in pkg.card.datasets
+	some dataset in huggingface.model_card.datasets
 	dataset in blocked_datasets
 }
 

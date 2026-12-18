@@ -3,15 +3,15 @@
 # description: Match debug build artifacts published to a release repository.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 debug_markers := {"debug", "test", "tmp"}
 
 filename := lower(pkg.filename)
 
-repository := input.v0.repository.name
+repository := pkg.repository.name
 
 release_repository if endswith(repository, "-releases")
 

@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(architectures) := {"v0": {"package": {"architectures": architectures}}}
+_input(architectures) := {"v1": {"package": {"architectures": architectures}}}
 
 test_no_match_allowed_architecture if {
 	not data.cloudsmith.match with input as _input([{"name": "amd64"}])
@@ -19,7 +19,7 @@ test_no_match_empty_architectures if {
 }
 
 test_no_match_missing_architectures if {
-	not data.cloudsmith.match with input as {"v0": {"package": {}}}
+	not data.cloudsmith.match with input as {"v1": {"package": {}}}
 }
 
 test_no_match_architecture_entry_without_name if {

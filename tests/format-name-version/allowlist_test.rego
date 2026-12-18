@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(format, name, version) := {"v0": {"package": {
+_input(format, name, version) := {"v1": {"package": {
 	"format": format,
 	"name": name,
 	"version": version,
@@ -27,21 +27,21 @@ test_no_match_unlisted_name if {
 }
 
 test_no_match_missing_version if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"name": "example-lib",
 	}}}
 }
 
 test_no_match_missing_name if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"version": "1.2.3",
 	}}}
 }
 
 test_no_match_missing_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"name": "example-lib",
 		"version": "1.2.3",
 	}}}

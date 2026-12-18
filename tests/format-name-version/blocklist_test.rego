@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(format, name, version) := {"v0": {"package": {
+_input(format, name, version) := {"v1": {"package": {
 	"format": format,
 	"name": name,
 	"version": version,
@@ -24,21 +24,21 @@ test_no_match_wrong_version if {
 }
 
 test_match_format_name_entry_when_version_missing if {
-	data.cloudsmith.match with input as {"v0": {"package": {
+	data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "npm",
 		"name": "compromised-ui",
 	}}}
 }
 
 test_no_match_versioned_entry_when_version_missing if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"name": "malicious-lib",
 	}}}
 }
 
 test_no_match_missing_name if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "npm",
 		"version": "9.9.9",
 	}}}

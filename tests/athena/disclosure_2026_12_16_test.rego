@@ -1,21 +1,24 @@
 package cloudsmith_test
 
-_maven(group, artifact, version) := {"v0": {"package": {
+_maven(group, artifact, version) := {"v1": {"package": {
 	"format": "maven",
 	"name": artifact,
 	"version": version,
-	"summary": sprintf("%s:%s:%s", [group, artifact, version]),
+	"maven": {"group": group},
 }}}
 
-_sbom(purls) := {"v0": {
-	"package": {"format": "docker", "version": "1.0.0"},
-	"sbom": {"components": [{"purl": purl} | some purl in purls]},
-}}
+_sbom(purls) := {"v1": {"package": {
+	"format": "docker",
+	"version": "1.0.0",
+	"sboms": [{"document": {"components": [{"purl": purl} | some purl in purls]}}],
+}}}
 
-_osv(records) := {"v0": {
-	"package": {"format": "maven", "version": "1.0.0"},
-	"osv": records,
-}}
+# Records are keyed by their ID.
+_osv(records) := {"v1": {"package": {
+	"format": "maven",
+	"version": "1.0.0",
+	"vulnerabilities": {"osv": {"records": {r.id: object.remove(r, ["id"]) | some r in records}}},
+}}}
 
 _mentions(reasons, id) if {
 	some msg in reasons
@@ -104,16 +107,17 @@ test_no_match_unlisted_version_below_open_range if {
 }
 
 test_no_match_other_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "npm",
 		"version": "1.0.0",
-		"summary": "org.example:example-lib:1.0.0",
+		"name": "example-lib",
+		"maven": {"group": "org.example"},
 	}}}
 		with data.cloudsmith.advisories as _fixture
 }
 
-test_no_match_missing_summary if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+test_no_match_missing_maven_group if {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "maven",
 		"name": "example-lib",
 		"version": "1.0.0",
@@ -144,15 +148,21 @@ test_no_match_sbom_non_maven if {
 }
 
 test_no_match_sbom_component_without_purl if {
-	not data.cloudsmith.match with input as {"v0": {
-		"package": {"format": "docker", "version": "1.0.0"},
-		"sbom": {"components": [{"group": "org.example", "name": "example-lib", "version": "1.0.0"}]},
-	}}
+	not data.cloudsmith.match with input as {"v1": {"package": {
+		"format": "docker",
+		"version": "1.0.0",
+		"sboms": [{"document": {"components": [{"group": "org.example", "name": "example-lib", "version": "1.0.0"}]}}],
+	}}}
 		with data.cloudsmith.advisories as _fixture
 }
 
-test_no_match_null_sbom if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"format": "docker", "version": "1.0.0"}, "sbom": null}}
+# An SBOM document is passed through as uploaded, so it can hold nulls.
+test_no_match_null_sbom_components if {
+	not data.cloudsmith.match with input as {"v1": {"package": {
+		"format": "docker",
+		"version": "1.0.0",
+		"sboms": [{"document": {"components": null}}],
+	}}}
 		with data.cloudsmith.advisories as _fixture
 }
 
@@ -169,7 +179,7 @@ test_match_osv_alias if {
 }
 
 test_match_osv_upstream if {
-	data.cloudsmith.match with input as _osv([{"id": "GHSA-xxxx", "aliases": null, "upstream": ["CGP-test-aaaa-0001"]}])
+	data.cloudsmith.match with input as _osv([{"id": "GHSA-xxxx", "upstream": ["CGP-test-aaaa-0001"]}])
 		with data.cloudsmith.advisories as _fixture
 }
 
@@ -179,7 +189,7 @@ test_no_match_osv_related_only if {
 }
 
 test_no_match_empty_input if {
-	not data.cloudsmith.match with input as {"v0": {}}
+	not data.cloudsmith.match with input as {"v1": {}}
 		with data.cloudsmith.advisories as _fixture
 }
 

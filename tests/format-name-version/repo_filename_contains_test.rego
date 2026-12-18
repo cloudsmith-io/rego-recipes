@@ -1,9 +1,9 @@
 package cloudsmith_test
 
-_input(repo_name, filename) := {"v0": {
+_input(repo_name, filename) := {"v1": {"package": {
 	"repository": {"name": repo_name, "slug": repo_name},
-	"package": {"filename": filename},
-}}
+	"filename": filename,
+}}}
 
 test_match_debug_marker if {
 	data.cloudsmith.match with input as _input("prod-releases", "app-debug.tar.gz")
@@ -30,21 +30,20 @@ test_no_match_non_release_repository if {
 }
 
 test_no_match_missing_filename if {
-	not data.cloudsmith.match with input as {"v0": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"repository": {"name": "prod-releases", "slug": "prod-releases"},
-		"package": {},
-	}}
+	}}}
 }
 
 test_no_match_missing_repository if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"filename": "app-debug.tar.gz"}}}
+	not data.cloudsmith.match with input as {"v1": {"package": {"filename": "app-debug.tar.gz"}}}
 }
 
 test_no_match_missing_repository_name if {
-	not data.cloudsmith.match with input as {"v0": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"repository": {"slug": "prod-releases"},
-		"package": {"filename": "app-debug.tar.gz"},
-	}}
+		"filename": "app-debug.tar.gz",
+	}}}
 }
 
 test_reason_names_the_repository if {

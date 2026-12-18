@@ -6,6 +6,8 @@
 #   Chainguard rebuilds (versions containing ".cgp." or ".cgb.") are skipped.
 package cloudsmith
 
+import input.v1.package as pkg
+
 default match := false
 
 # ===========================================================================
@@ -151,32 +153,18 @@ version_affected(adv, version) if {
 	version_key(version) >= version_key(adv.open_from)
 }
 
-# Turn null/missing values into an empty list so iteration never fails.
-as_list(x) := x if is_array(x)
-
-as_list(x) := [] if not is_array(x)
-
 # ===========================================================================
-# 4. RULE A: THE PACKAGE ITSELF (Maven coordinates from "summary")
+# 4. RULE A: THE PACKAGE ITSELF (Maven coordinates)
 #
-# For Maven, Cloudsmith's "name" is the artifactId only. The groupId is only in
-# "summary", which Cloudsmith always sets as "groupId:artifactId:version".
+# For Maven, Cloudsmith's "name" is the artifactId and "maven.group" the groupId.
 # ===========================================================================
-pkg := input.v0["package"]
-
-summary_parts := split(object.get(pkg, "summary", ""), ":")
-
-pkg_group := summary_parts[0] if count(summary_parts) >= 3
-
-pkg_artifact := summary_parts[1] if count(summary_parts) >= 3
-
 package_hits contains adv if {
 	use_deny_list
-	lower(pkg.format) == "maven"
+	pkg.format == "maven"
 	not is_chainguard_build(pkg.version)
 	some adv in active_advisories
-	pkg_group == adv.group
-	pkg_artifact == adv.artifact
+	pkg.maven.group == adv.group
+	pkg.name == adv.artifact
 	version_affected(adv, pkg.version)
 }
 
@@ -185,11 +173,10 @@ package_hits contains adv if {
 #
 # Components carry a purl like "pkg:maven/<groupId>/<artifactId>@<version>".
 # ===========================================================================
-# Reference input.v0.sbom directly: Cloudsmith only sends input fields whose path
-# appears literally in the Rego (object.get(input.v0, "sbom", ...) is not detected).
-default sbom_components := []
-
-sbom_components := input.v0.sbom.components if is_array(input.v0.sbom.components)
+sbom_components contains component if {
+	some sbom in pkg.sboms
+	some component in sbom.document.components
+}
 
 parse_maven_purl(purl) := coords if {
 	startswith(purl, "pkg:maven/")
@@ -218,7 +205,7 @@ sbom_hits contains msg if {
 	not is_chainguard_build(coords.version)
 	version_affected(adv, coords.version)
 	msg := sprintf(
-		"Bundles %s:%s %s, affected by %s (CVSS %.1f, %s): %s",
+		"Bundles %s:%s %s, affected by %s (CVSS %v, %s): %s",
 		[adv.group, adv.artifact, coords.version, adv.id, adv.cvss, adv.cwe, adv.title],
 	)
 }
@@ -231,18 +218,13 @@ sbom_hits contains msg if {
 # ===========================================================================
 tracked_ids := {adv.id | some adv in active_advisories} | extra_osv_ids
 
-record_ids(v) := ({v.id} | {a | some a in as_list(object.get(v, "aliases", []))}) | {u | some u in as_list(object.get(v, "upstream", []))}
-
-# Reference input.v0.osv directly so Cloudsmith includes OSV data in the input.
-default osv_records := []
-
-osv_records := input.v0.osv if is_array(input.v0.osv)
+record_ids(record_id, record) := ({record_id} | {a | some a in record.aliases}) | {u | some u in record.upstream}
 
 osv_hits contains msg if {
-	some v in osv_records
-	some id in record_ids(v)
+	some record_id, record in pkg.vulnerabilities.osv.records
+	some id in record_ids(record_id, record)
 	id in tracked_ids
-	msg := sprintf("OSV record %s references Athena Wave 3 ID %s", [v.id, id])
+	msg := sprintf("OSV record %s references Athena Wave 3 ID %s", [record_id, id])
 }
 
 # ===========================================================================
@@ -257,7 +239,7 @@ match if count(osv_hits) > 0
 reason contains msg if {
 	some adv in package_hits
 	msg := sprintf(
-		"%s (CVSS %.1f, %s): %s %s:%s %s is affected.",
+		"%s (CVSS %v, %s): %s %s:%s %s is affected.",
 		[adv.id, adv.cvss, adv.cwe, adv.title, adv.group, adv.artifact, pkg.version],
 	)
 }

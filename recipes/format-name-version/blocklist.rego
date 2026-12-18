@@ -3,9 +3,9 @@
 # description: Match packages that are blocklisted by format and name, or by format, name, and version.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 blocklist := {
 	"npm:compromised-ui",

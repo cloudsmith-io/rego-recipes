@@ -1,9 +1,9 @@
 package cloudsmith_test
 
-_input(datasets) := {"v0": {"package": {
-	"format": "huggingface",
-	"card": {"datasets": datasets},
-}}}
+_input(datasets) := {
+	"v1": {"package": {"format": "huggingface"}},
+	"preview": {"package": {"huggingface": {"model_card": {"type": "model", "datasets": datasets}}}},
+}
 
 test_match_blocked_dataset if {
 	data.cloudsmith.match with input as _input(["HuggingFaceTB/smollm-corpus"])
@@ -14,10 +14,10 @@ test_match_blocked_among_multiple if {
 }
 
 test_no_match_wrong_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
-		"format": "python",
-		"card": {"datasets": ["HuggingFaceTB/smollm-corpus"]},
-	}}}
+	not data.cloudsmith.match with input as {
+		"v1": {"package": {"format": "python"}},
+		"preview": {"package": {"huggingface": {"model_card": {"datasets": ["HuggingFaceTB/smollm-corpus"]}}}},
+	}
 }
 
 test_no_match_different_dataset if {
@@ -29,14 +29,21 @@ test_no_match_empty_datasets if {
 }
 
 test_no_match_missing_datasets if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
-		"format": "huggingface",
-		"card": {},
-	}}}
+	not data.cloudsmith.match with input as {
+		"v1": {"package": {"format": "huggingface"}},
+		"preview": {"package": {"huggingface": {"model_card": {"type": "model"}}}},
+	}
 }
 
-test_no_match_missing_card if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"format": "huggingface"}}}
+test_no_match_missing_model_card if {
+	not data.cloudsmith.match with input as {
+		"v1": {"package": {"format": "huggingface"}},
+		"preview": {"package": {"huggingface": {}}},
+	}
+}
+
+test_no_match_missing_preview if {
+	not data.cloudsmith.match with input as {"v1": {"package": {"format": "huggingface"}}}
 }
 
 test_reason_message if {

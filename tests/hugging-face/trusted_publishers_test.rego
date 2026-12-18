@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_upstream_hf_package(name) := {"v0": {"package": {
+_upstream_hf_package(name) := {"v1": {"package": {
 	"format": "huggingface",
 	"uploader": {"slug": "cloudsmith-o6v"},
 	"name": name,
@@ -35,7 +35,7 @@ test_no_match_name_without_publisher if {
 }
 
 test_no_match_not_upstream if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "huggingface",
 		"uploader": {"slug": "other-user"},
 		"name": "google/gemma-2",
@@ -43,21 +43,21 @@ test_no_match_not_upstream if {
 }
 
 test_no_match_missing_uploader if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "huggingface",
 		"name": "google/gemma-2",
 	}}}
 }
 
 test_no_match_missing_name if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "huggingface",
 		"uploader": {"slug": "cloudsmith-o6v"},
 	}}}
 }
 
 test_no_match_wrong_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "python",
 		"uploader": {"slug": "cloudsmith-o6v"},
 		"name": "google/some-package",

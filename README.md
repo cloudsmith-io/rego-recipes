@@ -13,6 +13,7 @@ All policies in this repository:
 - Are WASM-compatible  
 - Use only supported Cloudsmith policy as code builtins  
 - Avoid deprecated syntax (e.g. `import rego.v1`)  
+- Read the v1 policy input (`input.v1`), with `input.preview` for fields that may still change  
 - Follow OPA style guidelines  
 - Are structured for composability using precedence  
 - Are safe for production use  
@@ -93,7 +94,7 @@ results agree with CI.
 
 `opa check` is also given the `PolicyInput` schema from the
 [Cloudsmith OpenAPI spec](https://api.cloudsmith.io/v2/openapi/?format=json), so a field name
-that does not exist in `input.v0` fails the build. It does not catch everything: a field read
+that does not exist in `input.v1` fails the build. It does not catch everything: a field read
 inside a function from one of its arguments is unchecked, as are fields named in test files. It
 also cannot tell one package format from another, so it does not catch fields from a regular
 package and a Hugging Face package being incorrectly mixed.

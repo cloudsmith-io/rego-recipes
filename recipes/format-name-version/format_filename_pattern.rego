@@ -3,9 +3,9 @@
 # description: Match packages whose filename does not follow the required naming convention.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 format := "python"
 

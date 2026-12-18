@@ -3,16 +3,17 @@
 # description: Match upstream Hugging Face models whose security scan is missing, incomplete or unsafe.
 package cloudsmith
 
-default match := false
+import input.preview.package.huggingface
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 # Upstream packages are fetched by a system user.
 is_upstream_pkg if pkg.uploader.slug == "cloudsmith-o6v"
 
 scan_clean if {
-	input.v0.model_security.availability == "COMPLETE"
-	input.v0.model_security.scan_summary == "SAFE"
+	huggingface.security.availability == "COMPLETE"
+	huggingface.security.scan_summary == "SAFE"
 }
 
 match if {

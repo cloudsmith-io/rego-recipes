@@ -3,9 +3,9 @@
 # description: Match packages whose declared license, or any SBOM component license, is copyleft.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 copyleft := {
 	# GNU General Public License (GPL)
@@ -68,12 +68,14 @@ copyleft := {
 	"copyleft-next-0.3.0",
 }
 
-license := pkg.license.oss_license.spdx_identifier
-
-copyleft_found contains license if license in copyleft
+copyleft_found contains license.oss_license.spdx_identifier if {
+	some license in pkg.licenses
+	license.oss_license.spdx_identifier in copyleft
+}
 
 copyleft_found contains entry.license.id if {
-	some component in input.v0.sbom.components
+	some sbom in pkg.sboms
+	some component in sbom.document.components
 	some entry in component.licenses
 	entry.license.id in copyleft
 }

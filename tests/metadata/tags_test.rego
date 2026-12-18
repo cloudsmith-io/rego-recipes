@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(tags) := {"v0": {"package": {"tags": tags}}}
+_input(tags) := {"v1": {"package": {"tags": tags}}}
 
 _tags(n) := [tag |
 	some i in numbers.range(1, n)
@@ -32,7 +32,7 @@ test_no_match_empty_tags if {
 }
 
 test_no_match_missing_tags if {
-	not data.cloudsmith.match with input as {"v0": {"package": {}}}
+	not data.cloudsmith.match with input as {"v1": {"package": {}}}
 }
 
 test_no_match_tag_entry_without_name if {

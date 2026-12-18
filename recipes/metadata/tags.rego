@@ -3,9 +3,9 @@
 # description: Match packages tagged as deprecated, or carrying more tags than permitted.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 tag_name := "deprecated"
 max_tags := 5

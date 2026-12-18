@@ -1,6 +1,6 @@
 package cloudsmith_test
 
-_input(format, filename) := {"v0": {"package": {"format": format, "filename": filename}}}
+_input(format, filename) := {"v1": {"package": {"format": format, "filename": filename}}}
 
 test_no_match_conforming_sdist if {
 	not data.cloudsmith.match with input as _input("python", "example-lib-1.2.3.tar.gz")
@@ -27,11 +27,11 @@ test_no_match_other_format if {
 }
 
 test_no_match_missing_filename if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"format": "python"}}}
+	not data.cloudsmith.match with input as {"v1": {"package": {"format": "python"}}}
 }
 
 test_no_match_missing_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"filename": "BAD.tar.gz"}}}
+	not data.cloudsmith.match with input as {"v1": {"package": {"filename": "BAD.tar.gz"}}}
 }
 
 test_reason_message if {

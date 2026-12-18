@@ -1,21 +1,24 @@
 package cloudsmith_test
 
-_maven(group, artifact, version) := {"v0": {"package": {
+_maven(group, artifact, version) := {"v1": {"package": {
 	"format": "maven",
 	"name": artifact,
 	"version": version,
-	"summary": sprintf("%s:%s:%s", [group, artifact, version]),
+	"maven": {"group": group},
 }}}
 
-_sbom(purls) := {"v0": {
-	"package": {"format": "docker", "version": "1.0.0"},
-	"sbom": {"components": [{"purl": purl} | some purl in purls]},
-}}
+_sbom(purls) := {"v1": {"package": {
+	"format": "docker",
+	"version": "1.0.0",
+	"sboms": [{"document": {"components": [{"purl": purl} | some purl in purls]}}],
+}}}
 
-_osv(records) := {"v0": {
-	"package": {"format": "maven", "version": "1.0.0"},
-	"osv": records,
-}}
+# Records are keyed by their ID.
+_osv(records) := {"v1": {"package": {
+	"format": "maven",
+	"version": "1.0.0",
+	"vulnerabilities": {"osv": {"records": {r.id: object.remove(r, ["id"]) | some r in records}}},
+}}}
 
 _mentions(reasons, id) if {
 	some msg in reasons
@@ -69,15 +72,16 @@ test_no_match_unlisted_version_below_open_range if {
 }
 
 test_no_match_other_format if {
-	not data.cloudsmith.match with input as {"v0": {"package": {
+	not data.cloudsmith.match with input as {"v1": {"package": {
 		"format": "npm",
 		"version": "0.9.1",
-		"summary": "io.jsonwebtoken:jjwt:0.9.1",
+		"name": "jjwt",
+		"maven": {"group": "io.jsonwebtoken"},
 	}}}
 }
 
-test_no_match_missing_summary if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"format": "maven", "name": "jjwt", "version": "0.9.1"}}}
+test_no_match_missing_maven_group if {
+	not data.cloudsmith.match with input as {"v1": {"package": {"format": "maven", "name": "jjwt", "version": "0.9.1"}}}
 }
 
 # SBOM components
@@ -99,14 +103,20 @@ test_no_match_sbom_non_maven if {
 }
 
 test_no_match_sbom_component_without_purl if {
-	not data.cloudsmith.match with input as {"v0": {
-		"package": {"format": "docker", "version": "1.0.0"},
-		"sbom": {"components": [{"group": "io.jsonwebtoken", "name": "jjwt", "version": "0.9.1"}]},
-	}}
+	not data.cloudsmith.match with input as {"v1": {"package": {
+		"format": "docker",
+		"version": "1.0.0",
+		"sboms": [{"document": {"components": [{"group": "io.jsonwebtoken", "name": "jjwt", "version": "0.9.1"}]}}],
+	}}}
 }
 
-test_no_match_null_sbom if {
-	not data.cloudsmith.match with input as {"v0": {"package": {"format": "docker", "version": "1.0.0"}, "sbom": null}}
+# An SBOM document is passed through as uploaded, so it can hold nulls.
+test_no_match_null_sbom_components if {
+	not data.cloudsmith.match with input as {"v1": {"package": {
+		"format": "docker",
+		"version": "1.0.0",
+		"sboms": [{"document": {"components": null}}],
+	}}}
 }
 
 # OSV records
@@ -120,7 +130,7 @@ test_match_osv_alias if {
 }
 
 test_match_osv_upstream if {
-	data.cloudsmith.match with input as _osv([{"id": "GHSA-xxxx", "aliases": null, "upstream": ["CGP-753c-3hg7-j33f"]}])
+	data.cloudsmith.match with input as _osv([{"id": "GHSA-xxxx", "upstream": ["CGP-753c-3hg7-j33f"]}])
 }
 
 test_no_match_osv_related_only if {
@@ -128,7 +138,7 @@ test_no_match_osv_related_only if {
 }
 
 test_no_match_empty_input if {
-	not data.cloudsmith.match with input as {"v0": {}}
+	not data.cloudsmith.match with input as {"v1": {}}
 }
 
 # Settings

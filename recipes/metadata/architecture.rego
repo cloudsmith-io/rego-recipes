@@ -3,9 +3,9 @@
 # description: Match packages built for a disallowed architecture.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 allowed_architectures := {"amd64"}
 

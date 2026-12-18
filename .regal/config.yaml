@@ -1,4 +1,14 @@
 rules:
+  imports:
+    avoid-importing-input:
+      # `import input.v1.package as pkg` lets Cloudsmith see each field a policy reads, and
+      # build only those parts of the input. `pkg := input.v1.package` hides that, so every
+      # part is built for every evaluation.
+      level: ignore
+    unresolved-reference:
+      # Input has no rules to resolve to, so every read through an input import is flagged.
+      except-paths:
+        - "input.**"
   idiomatic:
     directory-package-mismatch:
       # All policies use `package cloudsmith` as required by the Cloudsmith EPM runtime

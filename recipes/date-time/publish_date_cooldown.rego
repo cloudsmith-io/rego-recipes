@@ -3,66 +3,87 @@
 # description: Hide newly published versions of packages from your repository index until they reach a minimum age
 package cloudsmith
 
-import rego.v1
+import input.v1.package as pkg
+
+# Requires a SetPackageState action with package_state "hidden".
 
 default match := false
 
-# Cooldown window in days. Packages whose upstream publish date is more
-# recent than this are filtered out.
+# Minimum age, in days, from the upstream publish date.
+# Newer packages are hidden from the index.
 within_past_days := 3
 
-# A cooldown policy is currently restricted to npm, Python, Go, NuGet, and Maven.
+# Formats this policy applies to. An empty set applies to no packages.
+# Available: cargo, conda, docker, go, maven, npm, nuget, python, ruby
 supported_formats := {"npm", "python", "go", "nuget", "maven"}
 
-# Repo allow-list, by repo slug, scoped to this policy's org.
-# Empty set = policy applies to every repo in the org.
-# If a repo slug is in both 'included_repositories' and 'excluded_repositories', the repo is excluded.
-included_repositories := {}
+# Repositories this policy applies to, by slug.
+# Leave empty to apply to all repositories.
+included_repositories := set()
 
-# Repo deny-list, by repo slug, scoped to this policy's org.
-# Repos listed here always bypass the policy, regardless of
-# `included_repositories`.
-excluded_repositories := {}
+# Repositories this policy doesn't apply to, by slug.
+# Takes priority over 'included_repositories'.
+excluded_repositories := set()
 
-# When false, only upstream/proxied packages are evaluated and locally
-# uploaded packages are always allowed. Set true to apply the cooldown
-# to local uploads as well.
+# Package exemptions, grouped by format.
+# Each entry applies only to the format it's listed under.
+
+# Name prefixes. Example: {"npm": {"@acme/"}}
+exempt_package_prefixes := {}
+
+# Exact names, all versions. Example: {"maven": {"com.acme:commons-lang3"}}
+exempt_package_names := {}
+
+# Exact versions. Example: {"npm": {"lodash": {"4.17.21"}}}
+exempt_package_versions := {}
+
+# Only applies to packages not yet cached in this workspace, such as those
+# from proxy-only upstreams. Set to 'true' to also apply to cached packages.
+# Hiding cached packages is more likely to break builds.
 include_local_packages := true
 
-match if count(reason) != 0
+# Skips cached packages unless 'include_local_packages' is 'true'.
+should_evaluate if not pkg.is_local
 
-# Whether to evaluate this package at all. Skips local packages unless
-# `include_local_packages` is enabled.
-_should_evaluate if {
-	not input.v0.package.is_local
-}
+should_evaluate if include_local_packages == true
 
-_should_evaluate if {
-	include_local_packages == true
-}
-
-_repo_allowed if {
+repo_allowed if {
 	count(included_repositories) == 0
-	not input.v0.repository.slug in excluded_repositories
+	not pkg.repository.slug in excluded_repositories
 }
 
-_repo_allowed if {
-	input.v0.repository.slug in included_repositories
-	not input.v0.repository.slug in excluded_repositories
+repo_allowed if {
+	pkg.repository.slug in included_repositories
+	not pkg.repository.slug in excluded_repositories
 }
 
-# Produce a reason when the package is in scope,
-# and was published within the cooldown window.
-reason contains msg if {
-	_should_evaluate
-	_repo_allowed
-	pkg := input.v0.package
-	within_past_days_date := time.add_date(time.now_ns(), 0, 0, 0 - within_past_days)
-	publish_date := time.parse_rfc3339_ns(pkg.upstream_metadata.published_at)
-	publish_date >= within_past_days_date
+# Maven names are exempted as "group:name".
+package_name := concat(":", [pkg.maven.group, pkg.name]) if pkg.format == "maven"
+
+package_name := pkg.name if pkg.format != "maven"
+
+# If a format or name isn't listed, these rules don't match and the
+# package is not exempt.
+package_exempt if {
+	some prefix in exempt_package_prefixes[pkg.format]
+	startswith(package_name, prefix)
+}
+
+package_exempt if package_name in exempt_package_names[pkg.format]
+
+package_exempt if pkg.version in exempt_package_versions[pkg.format][package_name]
+
+in_cooldown if {
 	pkg.format in supported_formats
-	msg := sprintf(
-		"Package %v/%v (%v) is within the %v-day cooldown period: published %v",
-		[pkg.name, pkg.version, pkg.format, within_past_days, pkg.upstream_metadata.published_at],
-	)
+	should_evaluate
+	repo_allowed
+	not package_exempt
+	time.parse_rfc3339_ns(pkg.upstream.published_at) >= time.add_date(time.now_ns(), 0, 0, 0 - within_past_days)
+}
+
+match if in_cooldown
+
+reason contains msg if {
+	match
+	msg := sprintf("Published %v, within the %v-day cooldown period", [pkg.upstream.published_at, within_past_days])
 }

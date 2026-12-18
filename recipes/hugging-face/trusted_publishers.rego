@@ -3,9 +3,9 @@
 # description: Match upstream Hugging Face models published by a verified organisation.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 # Upstream packages are fetched by a system user.
 is_upstream_pkg if pkg.uploader.slug == "cloudsmith-o6v"

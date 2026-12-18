@@ -3,9 +3,9 @@
 # description: Match packages uploaded during a change freeze period.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 freeze_start := "2026-12-20T00:00:00Z"
 freeze_end := "2027-01-05T00:00:00Z"

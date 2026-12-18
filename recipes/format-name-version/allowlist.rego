@@ -3,9 +3,9 @@
 # description: Match packages that are explicitly allowlisted by format, name, and version.
 package cloudsmith
 
-default match := false
+import input.v1.package as pkg
 
-pkg := input.v0.package
+default match := false
 
 allowlist := {
 	"python:example-lib:1.2.3",
